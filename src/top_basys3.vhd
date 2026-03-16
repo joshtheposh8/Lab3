@@ -87,14 +87,67 @@ architecture top_basys3_arch of top_basys3 is
   
 	-- declare components
 
-  
-begin
-	-- PORT MAPS ----------------------------------------
+   component clock_divider
+        generic (
+            k_DIV : natural := 12500000  -- divide 100 MHz to 4 Hz
+        );
+        port (
+            i_clk : in  std_logic;
+            i_reset : in  std_logic;
+            o_clk : out std_logic
+        );
+    end component;
 
+    component thunderbird_fsm
+        port (
+            i_clk     : in  std_logic;
+            i_reset   : in  std_logic;
+            i_left    : in  std_logic;
+            i_right   : in  std_logic;
+            o_lights_L: out std_logic_vector(2 downto 0);
+            o_lights_R: out std_logic_vector(2 downto 0)
+        );
+    end component;
+    signal slow_clk    : std_logic;
+    signal fsm_reset   : std_logic;
+    signal fsm_left    : std_logic;
+    signal fsm_right   : std_logic;
+    signal lights_L    : std_logic_vector(2 downto 0);
+    signal lights_R    : std_logic_vector(2 downto 0);
+
+
+begin
+  clk_div_inst : clock_divider
+        generic map (
+            k_DIV => 10000000
+        )
+        port map (
+            i_clk => clk,
+            i_reset => btnL,
+            o_clk => slow_clk
+        );
+	-- PORT MAPS ----------------------------------------
+fsm_left  <= sw(15); -- left turn signal input
+    fsm_right <= sw(0);  -- right turn signal input
+    fsm_reset <= btnR;   -- FSM reset from right button
 	
 	
 	-- CONCURRENT STATEMENTS ----------------------------
-	
+	 fsm_inst : thunderbird_fsm
+        port map (
+            i_clk     => slow_clk,
+            i_reset   => fsm_reset,
+            i_left    => fsm_left,
+            i_right   => fsm_right,
+            o_lights_L=> lights_L,
+            o_lights_R=> lights_R
+        );
+        
+         led(15 downto 13) <= lights_L;
+         led(2) <= lights_R(0);
+         led(1) <= lights_R(1);
+         led(0) <= lights_R(2);
+
 	-- ground unused LEDs
 	-- leave unused switches UNCONNECTED
 	
